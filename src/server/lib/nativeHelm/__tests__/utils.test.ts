@@ -163,6 +163,26 @@ describe('nativeHelm utils', () => {
       expect(mockGetAllConfigs).toHaveBeenCalledTimes(1);
     });
 
+    it('lets service chart values override chart and default values by key', async () => {
+      mockGetAllConfigs.mockResolvedValue({
+        helmDefaults: { chart: { values: ['default.only=d', 'shared=default'] } },
+        redis: { chart: { values: ['row.only=r', 'shared=row', 'image.tag=7.4'] } },
+      });
+      const deploy = {
+        deployable: { helm: { chart: { name: 'redis', values: ['image.tag=7.2', 'service.only=s'] } } },
+      } as Deploy;
+
+      const merged = await mergeHelmConfigWithGlobal(deploy);
+
+      expect(merged.chart.values).toEqual([
+        'default.only=d',
+        'shared=row',
+        'row.only=r',
+        'image.tag=7.2',
+        'service.only=s',
+      ]);
+    });
+
     it('normalizes an absent service Helm configuration to an empty object', async () => {
       const deploy = { deployable: {} } as Deploy;
 

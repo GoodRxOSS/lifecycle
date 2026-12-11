@@ -134,9 +134,9 @@ export const mergeKeyValueArrays = (
 ): string[] => {
   function arrayToObj(arr: string[]) {
     return arr.reduce((acc, item) => {
-      const [key, value] = item.split(delimiter);
-      if (value !== undefined) {
-        acc[key] = value;
+      const index = item.indexOf(delimiter);
+      if (index !== -1) {
+        acc[item.slice(0, index)] = item.slice(index + delimiter.length);
       }
       return acc;
     }, {});

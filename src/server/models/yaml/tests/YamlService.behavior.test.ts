@@ -286,6 +286,61 @@ describe('YamlService behavior helpers', () => {
     );
   });
 
+  it('merges chart values by key so service values override chart and default values at any position', async () => {
+    mockGetAllConfigs.mockResolvedValueOnce({
+      helmDefaults: {
+        chart: { values: ['default.only=d', 'shared=default'] },
+      },
+      'app-chart': {
+        chart: {
+          valueFiles: ['row.yaml', 'row-extra.yaml'],
+          values: ['row.first=1', 'row.second=2', 'shared=row', 'image.tag=7.4', 'probe.timeoutSeconds=20'],
+        },
+      },
+      publicChart: { block: false },
+    });
+    const service = {
+      name: 'helm-app',
+      helm: {
+        chart: { name: 'app-chart', values: ['image.tag=7.2', 'probe.timeoutSeconds=1', 'service.only=s'] },
+      },
+    } as any;
+
+    const helm: any = await YamlService.getHelmConfigFromYaml(service);
+
+    expect(helm.chart.values).toEqual([
+      'default.only=d',
+      'shared=row',
+      'row.first=1',
+      'row.second=2',
+      'image.tag=7.2',
+      'probe.timeoutSeconds=1',
+      'service.only=s',
+    ]);
+    expect(helm.chart.valueFiles).toEqual(['row.yaml', 'row-extra.yaml']);
+  });
+
+  it('replaces arrays other than chart values instead of merging them by index', async () => {
+    mockGetAllConfigs.mockResolvedValueOnce({
+      helmDefaults: {},
+      'app-chart': {
+        tolerations: [{ key: 'row-a' }, { key: 'row-b' }],
+        chart: { valueFiles: ['row.yaml', 'row-extra.yaml'], values: ['a=1'] },
+      },
+      publicChart: { block: false },
+    });
+    const service = {
+      name: 'helm-app',
+      helm: { tolerations: [{ key: 'svc' }], chart: { name: 'app-chart' } },
+    } as any;
+
+    const helm: any = await YamlService.getHelmConfigFromYaml(service);
+
+    expect(helm.tolerations).toEqual([{ key: 'svc' }]);
+    expect(helm.chart.valueFiles).toEqual(['row.yaml', 'row-extra.yaml']);
+    expect(helm.chart.values).toEqual(['a=1']);
+  });
+
   it('warns through unsupported public charts unless the global block is enabled', async () => {
     const unsupported = { name: 'helm-app', helm: { chart: { name: 'unlisted' } } } as any;
     mockGetAllConfigs.mockResolvedValueOnce({ helmDefaults: {}, publicChart: { block: false } });

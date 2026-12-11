@@ -19,6 +19,7 @@ import _ from 'lodash';
 import { getLogger } from 'server/lib/logger';
 import GlobalConfigService from 'server/services/globalConfig';
 import { DeployTypes, FeatureFlags, NO_DEFAULT_ENV_UUID } from 'shared/constants';
+import { mergeKeyValueArrays } from 'shared/utils';
 import Build from '../Build';
 import { DomainDefaults, NativeHelmConfig } from 'server/services/types/globalConfig';
 import { BuildCacheMode, BuilderEngine } from 'server/lib/buildEngines';
@@ -573,7 +574,9 @@ export async function getHelmConfigFromYaml(service: Service): Promise<Helm> {
     const helmDefaults = globalConfig.helmDefaults || {};
     const chartConfig = globalConfig[helmService?.chart?.name] || {};
 
-    const helmConfig = _.merge({}, helmDefaults, chartConfig, helmService);
+    const helmConfig = _.mergeWith({}, helmDefaults, chartConfig, helmService, (_target, source) =>
+      Array.isArray(source) ? _.cloneDeep(source) : undefined
+    );
 
     // Chart-only services must not inherit Docker build inputs from installation defaults.
     if (helmService?.skipImageBuild === true) {
@@ -586,6 +589,11 @@ export async function getHelmConfigFromYaml(service: Service): Promise<Helm> {
     // Preserve value files from service config if specified
     if (helmService?.chart?.valueFiles?.length > 0) {
       helmConfig.chart.values = helmService.chart.values;
+    } else if (helmConfig.chart?.values) {
+      helmConfig.chart.values = [helmDefaults, chartConfig, helmService].reduce(
+        (merged: string[], source) => mergeKeyValueArrays(merged, _.get(source, 'chart.values', []), '='),
+        []
+      );
     }
 
     return helmConfig as Helm;
