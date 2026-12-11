@@ -18,8 +18,9 @@ import picomatch from 'picomatch';
 import type { LifecycleConfig } from 'server/models/yaml/Config';
 
 const MAX_IGNORE_PATTERNS = 50;
-// A dependency closure in a monorepo can list many package directories.
-const MAX_INCLUDE_PATTERNS = 200;
+// A dependency closure in a monorepo can list many package directories: a mid-size app's
+// generated watch list is already 200-260 patterns.
+const MAX_INCLUDE_PATTERNS = 1000;
 const MAX_IGNORE_PATTERN_LENGTH = 200;
 const LIFECYCLE_CONFIG_FILE_PATHS = new Set(['lifecycle.yaml', 'lifecycle.yml', '.lifecycle.yaml', '.lifecycle.yml']);
 

@@ -218,10 +218,10 @@ describe('pushIgnoreFiles', () => {
   });
 
   test('validates includeFiles with a larger pattern cap', () => {
-    expect(normalizeIncludeFiles(Array.from({ length: 200 }, (_value, index) => `packages/${index}/**`))).toHaveLength(
-      200
+    expect(normalizeIncludeFiles(Array.from({ length: 1000 }, (_value, index) => `packages/${index}/**`))).toHaveLength(
+      1000
     );
-    expect(() => normalizeIncludeFiles(Array.from({ length: 201 }, (_value, index) => `p/${index}/**`))).toThrow(
+    expect(() => normalizeIncludeFiles(Array.from({ length: 1001 }, (_value, index) => `p/${index}/**`))).toThrow(
       'includeFiles has too many patterns'
     );
     expect(() => normalizeIncludeFiles(['../outside/**'])).toThrow('includeFiles patterns cannot traverse');
