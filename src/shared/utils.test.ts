@@ -239,6 +239,10 @@ describe('mergeKeyValueArrays', () => {
     expect(mergeKeyValueArrays(baseArray, overwriteArray, delimiter)).toEqual(['a:1', 'b:4', 'c:3', 'd:5']);
   });
 
+  test('keeps everything after the first delimiter as the value', () => {
+    expect(mergeKeyValueArrays(['token=abc==', 'url=a=b'], ['url=c=d'], '=')).toEqual(['token=abc==', 'url=c=d']);
+  });
+
   test('should handle empty arrays', () => {
     const baseArray: string[] = [];
     const overwriteArray: string[] = [];
