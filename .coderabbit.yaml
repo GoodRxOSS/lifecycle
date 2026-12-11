@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v3.json
+# CodeRabbit review settings. Path-specific review guidance and pre-merge checks live in .coderabbit/.
+# Reference: https://docs.coderabbit.ai/reference/configuration-v3
+version: 3
+language: en-US
+inheritance: true
+
+reviews:
+  behavior:
+    profile: chill
+    path_filters:
+      - '!pnpm-lock.yaml'
+      - '!**/__snapshots__/**'
+    code_guidelines:
+      enabled: true
+    merge_risk_instructions: |
+      Lifecycle turns pull requests into ephemeral Kubernetes environments. It receives GitHub webhooks,
+      builds images, deploys services with Helm or native manifests, and tears environments down when a
+      pull request closes or its TTL expires. One running Lifecycle instance serves every repository and
+      environment it manages, so a defect in shared code affects all of them at once.
+
+      Higher risk:
+      - Database migrations under src/server/db/migrations, especially locks, rewrites or backfills on
+        large tables (builds, deploys, deployables, pull_requests, build_events), and anything that is not
+        safe to run while the previous application version is still serving traffic.
+      - Webhook handling, queue and job processing, deploy reconciliation, and environment teardown or TTL
+        logic: a bug can redeploy, skip or delete environments across every repository.
+      - Helm, native build and Kubernetes apply code: generated manifests, values merging, shell commands
+        and job specs that run in the cluster.
+      - Authentication and authorization: route auth policies, roles, API token scopes, OAuth bearer
+        verification, repository authorization and the workspace gateway.
+      - Changes to the lifecycle.yaml JSON schema, which users write in their own repositories: removed or
+        renamed fields break existing configurations.
+      - Changes to public /api/v1 or /api/v2 request or response shapes that existing clients depend on.
+
+      Lower risk:
+      - Tests only, documentation, comments, UI copy and logging-only changes.
+      - Dependency patch updates with a passing build.
+    security_risk_instructions: |
+      Lifecycle is a self-hosted service. It runs with credentials for a GitHub App, a container registry,
+      one or more Kubernetes clusters, a PostgreSQL database and Redis, and stores user-supplied secrets
+      and agent workspace backend credentials encrypted with ENCRYPTION_KEY.
+
+      Trust boundaries:
+      - GitHub webhooks are untrusted input until the signature is verified. Pull request titles, branch
+        names, labels, commit messages and lifecycle.yaml contents come from any contributor to a managed
+        repository and must never reach a shell, a Helm value or a Kubernetes manifest unescaped.
+      - Every exported /api/v2 handler must have a matching entry in src/server/lib/v2RoutePolicyManifest.ts
+        (public, session with optional admin role, or principal with an API key scope). A new public route
+        or a widened scope needs an explicit reason.
+      - The workspace gateway (sysops/workspace-gateway) fronts agent workspaces that run user and model
+        generated code; it must authenticate every request and must not proxy to arbitrary hosts.
+      - Secrets must not appear in logs, API responses, PR comments or error messages; read APIs expose
+        only presence flags for stored credentials.
+      - Environments for different pull requests and repositories share clusters; namespace, label and
+        network isolation between them is a security property, not only a convenience.
+
+  output:
+    metadata:
+      labels:
+        mode: suggest
+        instructions:
+          - label: bug
+            instructions: The pull request fixes incorrect behavior (conventional commit type fix).
+          - label: enhancement
+            instructions: The pull request adds a feature or extends existing behavior (conventional commit type feat).
+          - label: documentation
+            instructions: The pull request changes only documentation, README files, docs/ or code comments.
