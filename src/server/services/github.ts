@@ -662,6 +662,8 @@ export default class GithubService extends Service {
                   branch: branchName,
                   reason: skipDecision.reason,
                   ignoreFilesEnabled,
+                  beforeSha: previousCommit,
+                  afterSha: latestCommit,
                 }).info(
                   ignoreFilesEnabled
                     ? 'Push: skipped deploy reason=ignoreFiles'
@@ -692,6 +694,8 @@ export default class GithubService extends Service {
                     branch: branchName,
                     skipServices: skipDecision.skipServices,
                     perServiceEnabled,
+                    beforeSha: previousCommit,
+                    afterSha: latestCommit,
                   }).info(
                     perServiceEnabled
                       ? 'Push: skipped services reason=ignoreFiles'

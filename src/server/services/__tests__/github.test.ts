@@ -21,6 +21,7 @@ import { BuildStatus, DeployStatus, PullRequestStatus } from 'shared/constants';
 import { PushEvent } from '@octokit/webhooks-types';
 import * as githubLib from 'server/lib/github';
 import * as YamlService from 'server/models/yaml';
+import { getLogger } from 'server/lib/logger';
 
 mockRedisClient();
 
@@ -878,6 +879,9 @@ describe('Github Service - handlePushWebhook', () => {
 
       expect(mockDb.services.GlobalConfig.getAllConfigs).toHaveBeenCalled();
       expect(mockLoggerInfo).toHaveBeenCalledWith('Push: dry-run would skip deploy reason=ignoreFiles');
+      expect(getLogger).toHaveBeenCalledWith(
+        expect.objectContaining({ beforeSha: 'previous-commit', afterSha: 'latest-commit' })
+      );
       expect(mockDb.services.BuildService.resolveAndDeployBuildQueue.add).toHaveBeenCalledWith(
         'resolve-deploy',
         expect.objectContaining({
@@ -1102,6 +1106,13 @@ describe('Github Service - handlePushWebhook', () => {
         await pushMonorepo(features);
 
         expect(mockLoggerInfo).toHaveBeenCalledWith('Push: dry-run would skip services reason=ignoreFiles');
+        expect(getLogger).toHaveBeenCalledWith(
+          expect.objectContaining({
+            skipServices: ['psp-web'],
+            beforeSha: 'previous-commit',
+            afterSha: 'latest-commit',
+          })
+        );
         const payload = mockDb.services.BuildService.resolveAndDeployBuildQueue.add.mock.calls[0][1];
         expect(payload).toEqual(expect.objectContaining({ githubRepositoryId: 12345 }));
         expect(payload).not.toHaveProperty('skipServices');
